@@ -158,17 +158,17 @@ def label(name, text, p, size, group):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.convert(target="MESH")
 
-from_stl("base.stl","Задняя половина v0.6.4",case,housing)
-cover = from_stl("face.stl","Съёмная лицевая половина v0.6.4",face_mat,front,on_face)
+from_stl("base.stl","Задняя половина v0.6.7",case,housing)
+cover = from_stl("face.stl","Съёмная лицевая половина v0.6.7",face_mat,front,on_face)
 from_stl("divider.stl","Прижимная перегородка",divider_mat,partition,
-         lambda p:(p[0]+4,p[1]+9,17.6-p[2]))
+         lambda p:(p[0]+4,p[1]+9,16.5-p[2]))
 for px in (24,96):
     for py in (17,63):
         box("Прокладка аккумулятора · 1,2 мм",
             (px,py,10.5),(9,7,1.2),rubber,partition,0.15)
 for px,py in ((7.5,13),(120,70)):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.00225,depth=.0013,
-                                        location=vec((px,py,16.85)))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.0025,depth=.0015,
+                                        location=vec((px,py,15.85)))
     register(bpy.context.object,steel,partition).name="Винт перегородки M2,5"
 
 usb_drawer = from_stl("dongle_drawer.stl","Боковой лоток Wi-Fi/BT",tray_mat,storage,
@@ -260,14 +260,16 @@ for i in range(9):
     x=44.84+2.54*i
     box("Sharp · площадка",(x-0.68,pcb_top-3.32,8.98),(1.36,1.55,0.18),gold,display,0.05,True)
 
-box("Клавиатура · корпус 114×60×9", (6,8.4,2.8),(114,60,6.2),buyer,keys,1.4,True)
+for px in (17,95):
+    box("Двусторонняя лента 0,2 мм",(px,16,8.2),(14,44,0.2),rubber,keys,0,True)
+box("Клавиатура · корпус 114×60×9", (6,8.4,2.0),(114,60,6.2),buyer,keys,1.4,True)
 for row in range(5):
     for col in range(8):
         if row == 0 and 2 <= col <= 4:
             continue
-        box("Клавиша", (10+13.35*col,13+10.06*row,-0.25),(11.8,8.6,3.2),
+        box("Клавиша", (10+13.35*col,13+10.06*row,-0.8),(11.8,8.6,2.95),
             accent if col in (0,7) and row in (0,4) else buttons,keys,0.8,True)
-box("Пробел",(36.7,13,-0.25),(38.5,8.6,3.2),buttons,keys,0.8,True)
+box("Пробел",(36.7,13,-0.8),(38.5,8.6,2.95),buttons,keys,0.8,True)
 box("Xiaomi MDY-20-EB · 98,5×71,5×6", (-3.2,3.6,4.6),(98.5,71.5,6),silver,power,1.5)
 box("Гнездо Xiaomi",(95.25,35.3,6.48),(0.12,6.6,2.25),black,power,0.32)
 label("Маркировка Xiaomi","Xiaomi 5000",(71,38,10.62),4.5,power)
@@ -277,9 +279,9 @@ box("GCR · шейка к гнезду Xiaomi", (95.25,34.8,4.65),(5.7,7.6,5.9),
 box("GCR · корпус со стороны ROCK Pi", (26.5,67.5,10.95),(29,7.7,7.7),cable_mat,wiring,0.9)
 box("GCR · шейка к гнезду ROCK Pi", (27.6,74.9,11.85),(8.6,7.1,5.9),cable_mat,wiring,0.65)
 line("USB-C PD · гибкая часть ~100 мм",[
-    (71.45,71.35,14.8),(82,71.1,14.35),(88,63,14),
-    (84,53,14),(81,44,14),(85,39,14),(98,41,14),
-    (106,52,13.9),(111,59,12.7),(116,63,10.2),(119,65,8.2),
+    (71.45,71.35,14.8),(78,71.1,12.8),(88,63,12.7),
+    (84,53,12.7),(81,44,12.7),(85,39,12.7),(98,41,12.7),
+    (106,52,12.7),(111,59,12.7),(116,63,10.2),(119,65,8.2),
     (120.45,64.9,7.6),(120.45,62.55,7.6)
 ],2.8,cable_mat)
 
@@ -362,7 +364,7 @@ for group in [housing,front,computer,display,keys,power,wiring,partition,storage
         obj.parent = pivot
         obj.select_set(True)
     pivot.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.6.4.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
+bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.6.7.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
 
 
 scene.render.filepath=str(out/"closed.png")
