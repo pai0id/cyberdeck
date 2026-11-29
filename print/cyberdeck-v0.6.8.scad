@@ -24,6 +24,10 @@ battery = [98.5, 71.5, 6];
 battery_origin = [12.8, 3.6, 4.6];
 battery_plug_y = battery_origin[1]+35;
 battery_service_width = 42;
+button_y = battery_plug_y-16;
+button_z = battery_origin[2]+battery[2]/2; // provisional mid-height
+button_length = 7;
+button_access_radius = 5;
 
 divider_origin = [4, 9, 14.9];
 divider_size = [width-6.85, 65, 1.6];
@@ -130,6 +134,10 @@ module base() {
         // Side opening for unplugging or charging the captive power bank.
         translate([width-wall-eps,battery_plug_y-10,3.2])
             cube([wall+1,battery_service_width,15.3]);
+        // Rounded finger opening joins the plug window on its forward side.
+        hull() for (dy=[-button_length/2,button_length/2])
+            translate([width-wall-eps,button_y+dy,button_z])
+                rotate([0,90,0]) cylinder(r=button_access_radius,h=wall+2*eps);
         // Right side is open at the rim for the USB-A / RJ45 block.
         translate([width-wall-eps,ports_y,ports_floor])
             cube([wall+1,ports_length,25]);
@@ -275,7 +283,7 @@ module battery_cradle() {
 
     for(y=[17,68]){
         translate([battery_origin[0]-2.4,y,floor-eps]) rotate([0,0,180]) buttress(2.4,7.2,6);
-        translate([battery_origin[0]+battery[0]+2.4,y,floor-eps]) buttress(2.4,7.2,6);
+        translate([battery_origin[0]+battery[0]+2.4,y-(y==17?8:0),floor-eps]) buttress(2.4,7.2,6);
     }
     for(x=[40.5,90.5])
         translate([x,battery_origin[1]+battery[1]+1.9,floor-eps])
@@ -284,7 +292,7 @@ module battery_cradle() {
     // Small edge stops leave the entire USB-C side opening accessible.
     for (y=[14,65]) {
         translate([battery_origin[0]-2.4,y,floor-eps]) cube([2,6,7.2]);
-        translate([battery_origin[0]+battery[0]+0.4,y,floor-eps]) cube([2,6,7.2]);
+        translate([battery_origin[0]+battery[0]+0.4,y-(y==14?8:0),floor-eps]) cube([2,6,7.2]);
     }
     for (x=[36,86]) {
         translate([x,battery_origin[1]-1.9,floor-eps]) cube([9,1.5,7.2]);

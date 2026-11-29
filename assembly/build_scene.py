@@ -158,8 +158,8 @@ def label(name, text, p, size, group):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.convert(target="MESH")
 
-from_stl("base.stl","Задняя половина v0.6.7",case,housing)
-cover = from_stl("face.stl","Съёмная лицевая половина v0.6.7",face_mat,front,on_face)
+from_stl("base.stl","Задняя половина v0.6.8",case,housing)
+cover = from_stl("face.stl","Съёмная лицевая половина v0.6.8",face_mat,front,on_face)
 from_stl("divider.stl","Прижимная перегородка",divider_mat,partition,
          lambda p:(p[0]+4,p[1]+9,16.5-p[2]))
 for px in (24,96):
@@ -271,6 +271,7 @@ for row in range(5):
             accent if col in (0,7) and row in (0,4) else buttons,keys,0.8,True)
 box("Пробел",(36.7,13,-0.8),(38.5,8.6,2.95),buttons,keys,0.8,True)
 box("Xiaomi MDY-20-EB · 98,5×71,5×6", (-3.2,3.6,4.6),(98.5,71.5,6),silver,power,1.5)
+box("Кнопка Xiaomi · положение по центру высоты условное",(95.24,19.1,6.6),(0.18,7,2),black,power,0.08)
 box("Гнездо Xiaomi",(95.25,35.3,6.48),(0.12,6.6,2.25),black,power,0.32)
 label("Маркировка Xiaomi","Xiaomi 5000",(71,38,10.62),4.5,power)
 
@@ -364,7 +365,7 @@ for group in [housing,front,computer,display,keys,power,wiring,partition,storage
         obj.parent = pivot
         obj.select_set(True)
     pivot.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.6.7.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
+bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.6.8.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
 
 
 scene.render.filepath=str(out/"closed.png")
