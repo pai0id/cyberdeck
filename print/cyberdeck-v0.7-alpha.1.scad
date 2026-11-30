@@ -21,18 +21,20 @@ key_seat = keyboard[2]-key_projection+key_tape;
 key_floor = 1.6;
 key_wall = 1.6;
 battery = [98.5, 71.5, 6];
-battery_origin = [12.8, 3.6, 4.6];
+battery_edge_inset = 5;
+battery_origin = [width-battery_edge_inset-battery[0], 3.6, 4.6];
 battery_plug_y = battery_origin[1]+35;
-battery_service_width = 42;
+cable_diameter = 3; // estimated flexible jacket
+cable_slot = cable_diameter+1.8;
 button_y = battery_plug_y-16;
 button_z = battery_origin[2]+battery[2]/2; // provisional mid-height
 button_length = 7;
-button_access_radius = 5;
+button_access_radius = 3.3;
 
 divider_origin = [4, 9, 14.9];
 divider_size = [width-6.85, 65, 1.6];
-divider_screws = [[7.5,13],[120,70]];
-divider_cable_relief_x = 111.8;
+divider_screws = [[7.5,13],[104,78.7]];
+
 
 // Side drawer for the 32 × 17 × 7 mm Wi-Fi / Bluetooth adapter.
 dongle_origin = [0, 93.5, 4.5];
@@ -98,6 +100,12 @@ module top_limit(extra=0) {
             translate([0,0,-45]) cube([width+2,length+5,45]);
 }
 
+module side_window(y,z,w,h) {
+    hull() for (outer=[0,1], dy=[-1,1], dz=[-1,1])
+        translate([outer?width-0.1:width-wall-eps, y+dy*(w/2-1.5),z+dz*(h/2-1.5)])
+            rotate([0,90,0]) cylinder(r=1.5+outer*0.8,h=outer?0.2:0.75);
+}
+
 module base() {
     difference() {
         intersection() {
@@ -131,13 +139,16 @@ module base() {
                 cylinder(d=2.1,h=8);
         for (p=divider_screws)
             translate([p[0],p[1],divider_origin[2]-2-5]) cylinder(d=2.1,h=6);
-        // Side opening for unplugging or charging the captive power bank.
-        translate([width-wall-eps,battery_plug_y-10,3.2])
-            cube([wall+1,battery_service_width,15.3]);
-        // Rounded finger opening joins the plug window on its forward side.
-        hull() for (dy=[-button_length/2,button_length/2])
-            translate([width-wall-eps,button_y+dy,button_z])
-                rotate([0,90,0]) cylinder(r=button_access_radius,h=wall+2*eps);
+        // Port and button have separate openings, flared towards the outside.
+        // Recess for the long elbow shell, leaving 1.8 mm of wall.
+        hull() for(y=[battery_plug_y-4.5,battery_plug_y+24])
+            translate([width-0.8,y,button_z])rotate([0,90,0])cylinder(d=8.8,h=0.9);
+        side_window(battery_plug_y,button_z,13,8);
+        side_window(button_y,button_z,button_length+4,2*button_access_radius);
+        // Drop the terminated cable into this slot before fitting the faceplate.
+        hull() for(z=[12.7,rear_thickness])
+            translate([width-wall-eps,71,z]) rotate([0,90,0])
+                cylinder(d=cable_slot,h=wall+2*eps);
         // Right side is open at the rim for the USB-A / RJ45 block.
         translate([width-wall-eps,ports_y,ports_floor])
             cube([wall+1,ports_length,25]);
@@ -248,6 +259,16 @@ module screen_mount_and_guides() {
         cube([1.6,6,2.7]);
 }
 
+// The screw is vertical in the assembled case. Its head is recessed in the tilted seat.
+key_mid = keyboard_y+(keyboard[1]+2*key_clearance)/2;
+joint_y = key_mid*cos(angle)+key_seat*sin(angle);
+joint_z = front_thickness+key_mid*sin(angle)-key_seat*cos(angle);
+joint_drop = joint_z-divider_origin.z-divider_size.z;
+head_recess = 1.8;
+module seat_axis() {
+    translate([width/2,key_mid,key_seat]) rotate([angle,0,0]) children();
+}
+
 module face() {
     key_w = keyboard[0]+2*key_clearance;
     key_l = keyboard[1]+2*key_clearance;
@@ -257,6 +278,8 @@ module face() {
         union() {
             linear_extrude(skin) rounded_rect(width,face_length,corner);
             screen_mount_and_guides();
+            // The full gap is bridged by the faceplate; the divider has a flat bed face.
+            seat_axis() translate([0,0,0.7]) cylinder(d=8,h=joint_drop-0.7);
             // Continuous inclined seat with a solid adhesive surface.
             translate([key_x-key_wall,keyboard_y-key_wall,skin-eps])
                 linear_extrude(key_seat+key_floor-skin+eps)
@@ -264,6 +287,10 @@ module face() {
         }
         translate([key_x,keyboard_y,-eps])
             linear_extrude(key_seat+eps) rounded_rect(key_w,key_l,1.2);
+        seat_axis() {
+            translate([0,0,-1]) cylinder(d=5.5,h=head_recess+1);
+            cylinder(d=2.9,h=joint_drop+eps);
+        }
         screen_cutout();
         for (p=screen_hole_centers)
             translate([p[0],p[1],screen_mount_depth-screen_pilot_depth])
@@ -283,18 +310,18 @@ module battery_cradle() {
 
     for(y=[17,68]){
         translate([battery_origin[0]-2.4,y,floor-eps]) rotate([0,0,180]) buttress(2.4,7.2,6);
-        translate([battery_origin[0]+battery[0]+2.4,y-(y==17?8:0),floor-eps]) buttress(2.4,7.2,6);
+        // The right stops merge directly into the outer wall.
     }
-    for(x=[40.5,90.5])
+    for(x=[50.5,89.5])
         translate([x,battery_origin[1]+battery[1]+1.9,floor-eps])
             rotate([0,0,90]) buttress(2.4,7.2,9);
     // The front stops already overlap the perimeter wall.
     // Small edge stops leave the entire USB-C side opening accessible.
     for (y=[14,65]) {
         translate([battery_origin[0]-2.4,y,floor-eps]) cube([2,6,7.2]);
-        translate([battery_origin[0]+battery[0]+0.4,y-(y==14?8:0),floor-eps]) cube([2,6,7.2]);
+        translate([battery_origin[0]+battery[0]+0.4,y-(y==14?8:0),floor-eps]) cube([battery_edge_inset-wall-0.4+eps,6,7.2]);
     }
-    for (x=[36,86]) {
+    for (x=[46,85]) {
         translate([x,battery_origin[1]-1.9,floor-eps]) cube([9,1.5,7.2]);
         translate([x,battery_origin[1]+battery[1]+0.4,floor-eps]) cube([9,1.5,7.2]);
     }
@@ -305,9 +332,11 @@ module divider_supports() {
         translate([p[0],p[1],floor-eps])
             cylinder(d=6.2,h=divider_origin[2]-2-floor+eps);
     translate([7.5,70,floor-eps]) cylinder(d=5.5,h=divider_origin[2]-floor+eps);
-    for (y=[11])
-        translate([width-4.8,y,floor-eps])
-            cube([3.2,4,divider_origin[2]-floor+eps]);
+    // Shelf anchored to the right wall above the pack; sloping underside.
+    hull(){
+        translate([width-wall-0.1,10,10.95]) cube([0.2,8,divider_origin[2]-10.95]);
+        translate([width-battery_edge_inset+0.45,10,divider_origin[2]-0.9]) cube([0.3,8,0.9]);
+    }
 }
 
 module divider() {
@@ -316,10 +345,13 @@ module divider() {
         union() {
             linear_extrude(divider_size[2])
                 rounded_rect(divider_size[0],divider_size[1],1);
+            translate([width/2-divider_origin.x,joint_y-divider_origin.y,divider_size.z-eps])
+                cylinder(d=8,h=4-divider_size.z+eps);
+            hull() for(y=[72,78.7]) translate([104-divider_origin.x,y-divider_origin.y,0]) cylinder(d=8,h=divider_size.z);
             for (p=divider_screws)
                 translate([p[0]-divider_origin[0],p[1]-divider_origin[1],divider_size[2]-eps])
                     cylinder(d=6.1,h=2+eps);
-            for (p=[[24,17],[96,17],[24,63],[96,63]])
+            for (p=[[33,17],[104,17],[33,63],[106,45]])
                 translate([p[0]-divider_origin[0],p[1]-divider_origin[1],
                            divider_size[2]-eps])
                     cube([9,7,3.2+eps]);
@@ -332,8 +364,8 @@ module divider() {
         // Clearance for the measured ROCK Pi plug and the right-side cable.
         translate([40-divider_origin[0],66-divider_origin[1],-eps])
             cube([39,10,divider_size[2]+2*eps]);
-        translate([divider_cable_relief_x-divider_origin[0],45-divider_origin[1],-eps])
-            cube([width,22,divider_size[2]+2*eps]);
+        translate([width/2-divider_origin.x,joint_y-divider_origin.y,-eps])
+            cylinder(d=2.1,h=2.9+eps);
     }
 }
 
