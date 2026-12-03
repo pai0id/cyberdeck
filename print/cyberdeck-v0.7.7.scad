@@ -69,8 +69,8 @@ glass_clear = 0.35;
 glass_depth = skin;
 
 screen_mount_depth = 6.6;
-insert_bore = 4.0;
-insert_depth = 5.2;
+insert_bore = 3.6; // trial fit: seller M2.5 x 5 x 4, pilot OD 3.25
+insert_depth = 6.2; // 5 mm insert plus 1.2 mm relief
 post_d = 8.4;
 clearance_d = 3.1;
 screen_pilot_d = 1.6; // pilot for a tapped M2 x 0.4 hole

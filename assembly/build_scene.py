@@ -158,8 +158,8 @@ def label(name, text, p, size, group):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.convert(target="MESH")
 
-from_stl("base.stl","Задняя половина v0.7.6",case,housing)
-cover = from_stl("face.stl","Съёмная лицевая половина v0.7.6",face_mat,front,lambda p:on_face((126-p[0],p[1],p[2])))
+from_stl("base.stl","Задняя половина v0.7.7",case,housing)
+cover = from_stl("face.stl","Съёмная лицевая половина v0.7.7",face_mat,front,lambda p:on_face((126-p[0],p[1],p[2])))
 from_stl("divider.stl","Прижимная перегородка",divider_mat,partition,
          lambda p:(123.15-p[0],p[1]+9,17.9-p[2]))
 # Vertical M2.5 screw, inserted before the keyboard is taped down.
@@ -306,8 +306,8 @@ def insert(name,top,axis,group):
     axis=Vector(axis).normalized()
     u=Vector((1,0,0)); v=axis.cross(u)
     rings=[]
-    rout,rin=(1.8,0.82) if name=="дисплей" else (2.3,1.05)
-    for depth,r in ((0,rout),(-4,rout),(-4,rin),(0,rin)):
+    rout,rin=2.0,1.05
+    for depth,r in ((0,rout),(-5,rout),(-5,rin),(0,rin)):
         for i in range(32):
             a=2*math.pi*i/32
             rings.append(Vector(top)+axis*depth+r*(u*math.cos(a)+v*math.sin(a)))
@@ -378,7 +378,7 @@ for group in [housing,front,computer,display,keys,power,wiring,partition,storage
         obj.parent = pivot
         obj.select_set(True)
     pivot.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.7.6.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
+bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.7.7.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
 
 
 
