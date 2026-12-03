@@ -83,13 +83,13 @@ def mesh(name, vertices, faces, mat, group):
     obj = bpy.data.objects.new(name, data)
     return register(obj, mat, group)
 
-slope = math.atan(5/145)
+slope = math.atan(5/147)
 def on_face(p):
     x,y,d = p
-    return x, y*math.cos(slope)+d*math.sin(slope), 27+y*math.sin(slope)-d*math.cos(slope)
+    return x, y*math.cos(slope)+d*math.sin(slope), 29+y*math.sin(slope)-d*math.cos(slope)
 
-def from_stl(filename, name, mat, group, transform=lambda p:p):
-    data = (root/"print"/filename).read_bytes()
+def from_stl(filename, name, mat, group, transform=lambda p:p, folder=root/"print"):
+    data = (folder/filename).read_bytes()
     vertex_ids = {}
     faces = []
     vertices = []
@@ -103,7 +103,7 @@ def from_stl(filename, name, mat, group, transform=lambda p:p):
                 vertex_ids[p] = len(vertices)
                 vertices.append(transform(p))
             face.append(vertex_ids[p])
-        faces.append(tuple(reversed(face)) if filename in ("face.stl", "divider.stl") else face)
+        faces.append(face)
     return mesh(name, vertices, faces, mat, group)
 
 def box(name, origin, size, mat, group, bevel=0.0, fit_face=False):
@@ -158,22 +158,22 @@ def label(name, text, p, size, group):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.convert(target="MESH")
 
-from_stl("base.stl","Задняя половина v0.7-alpha.1",case,housing)
-cover = from_stl("face.stl","Съёмная лицевая половина v0.7-alpha.1",face_mat,front,on_face)
+from_stl("base.stl","Задняя половина v0.7.6",case,housing)
+cover = from_stl("face.stl","Съёмная лицевая половина v0.7.6",face_mat,front,lambda p:on_face((126-p[0],p[1],p[2])))
 from_stl("divider.stl","Прижимная перегородка",divider_mat,partition,
-         lambda p:(p[0]+4,p[1]+9,16.5-p[2]))
+         lambda p:(123.15-p[0],p[1]+9,17.9-p[2]))
 # Vertical M2.5 screw, inserted before the keyboard is taped down.
 jx,jy,jz=on_face((63,38.4,8.4))
-for title,diam,height,z in (("головка",5,1.5,jz-1.8+0.75),("стержень",2.5,4,jz-1.8-2)):
+for title,diam,height,z in (("головка",5,1.5,jz-2.4+0.75),("стержень",2.5,4,jz-2.4-2)):
     bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=diam*0.0005,depth=height*0.001,
                                         location=vec((jx,jy,z)))
     register(bpy.context.object,steel,front).name="Центральный винт M2,5 × 4 · "+title
 for px,py in ((33,17),(104,17),(33,63),(106,45)):
         box("Прокладка аккумулятора · 1,2 мм",
             (px,py,10.5),(9,7,1.2),rubber,partition,0.15)
-for px,py in ((7.5,13),(104,78.7)):
+for px,py in ((7.5,13),(33,79.8)):
     bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=.0025,depth=.0015,
-                                        location=vec((px,py,15.85)))
+                                        location=vec((px,py,17.25)))
     register(bpy.context.object,steel,partition).name="Винт перегородки M2,5"
 
 usb_drawer = from_stl("dongle_drawer.stl","Боковой лоток Wi-Fi/BT",tray_mat,storage,
@@ -193,18 +193,12 @@ for x, title, group in (
     if group == storage:
         drawer_magnet = magnet
 
-box("ROCK Pi 4A v1.48 · PCB", (22.5,82,11.5),(85,56,1.6),green,computer,0.25)
-for i,y in enumerate((84.5,102,119)):
-    height = 14.9 if i == 2 else 14.2
-    socket = "RJ45" if i == 2 else ("USB-A 2.0" if i == 0 else "USB-A 3.0")
-    box(socket,(92,y,13.1),(17,15,height),steel,computer,0.55)
-    slots = (2.0,8.6) if i < 2 else (3.5,)
-    for d in slots:
-        box(socket+" · гнездо",(108.98,y+1.55,13.1+d),(0.12,11.9,4.0 if i<2 else 8.4),
-            accent if i==1 else black,computer,0.25)
-
-box("USB-C питания ROCK Pi", (27.2,80.4,13.1),(9.4,7,3.4),steel,computer,0.5)
-box("HDMI внутри корпуса", (43,81.1,13.1),(15,11.4,6.1),steel,computer,0.45)
+for filename,title,mat in (("board","PCB и компоненты",green),("usb2","USB-A верхняя сборка",steel),
+       ("usb3","USB-A нижняя сборка",steel),("ethernet","RJ45",steel),("hdmi","HDMI",steel),
+       ("audio","Аудиоразъём",black),("usbc","USB-C",steel)):
+    from_stl(filename+".stl","STEP 4B · "+title,mat,computer,folder=out/"step-meshes")
+from_stl("button.stl","Толкатель Xiaomi",case,housing,
+         lambda p:(125.8-p[2],22.6+p[0],7.6-p[1]))
 box("GPIO · колодка 2×20", (26,132,13.1),(50.8,5.08,2.5),black,computer)
 for i in range(20):
     for j in range(2):
@@ -219,16 +213,15 @@ box("eMMC · микросхема", (36,96.4,5.9),(17,12,1.1),black,computer,0.2
 for x,y in ((26,85.5),(84,85.5),(26,134.5),(84,134.5)):
     box("Винт платы",(x-1.45,y-1.45,13.1),(2.9,2.9,0.8),steel,computer,0.35)
 
-pcb_bottom = 80.86
-pcb_top = pcb_bottom+55.88
-screen_depth = 7.4
-screen_pcb = box("Sharp 2,7″ · PCB 63,50×55,88", (23.25,pcb_bottom,screen_depth),(63.5,55.88,1.6),black,display,0.6,True)
-box("Sharp · панель", (23.6,111+35.28/2+2-42.82,5.56),(62.8,42.82,1.64),black,display,0.12,True)
+for filename,title,mat in (("sharp-board","Плата",black),("sharp-panel","Стекло LCD",black),
+        ("sharp-flex","Шлейф",gold),("sharp-pads","Металлизация",gold),
+        ("sharp-parts","Разъём и компоненты",steel)):
+    from_stl(filename+".stl","Sharp STEP · "+title,mat,display,folder=out/"step-meshes")
 x0, x1 = 63-58.8/2, 63+58.8/2
 y0, y1 = 111-35.28/2, 111+35.28/2
 terminal = mesh("Sharp · активная область 400×240",[
-    on_face((x0,y0,5.53)),on_face((x1,y0,5.53)),
-    on_face((x1,y1,5.53)),on_face((x0,y1,5.53))
+    on_face((x0,y0,4.93)),on_face((x1,y0,4.93)),
+    on_face((x1,y1,4.93)),on_face((x0,y1,4.93))
 ],[(0,1,2,3)],lcd,display)
 uv = terminal.data.uv_layers.new()
 for loop, coords in zip(uv.data,((0,0),(1,0),(1,1),(0,1))):
@@ -249,22 +242,11 @@ def display_cylinder(name,x,y,depth,diameter,height):
     component.name=name
     return register(component,steel,display)
 
-for dx in (-29.21,29.21):
-    for dy in (-25.4,25.4):
-        x,y=63+dx,pcb_bottom+27.94+dy
-        cutter=display_cylinder("Отверстие в плате Sharp",x,y,8.2,2.5,4)
-        hole=screen_pcb.modifiers.new("Монтажное отверстие Ø2,5","BOOLEAN")
-        hole.operation="DIFFERENCE"
-        hole.object=cutter
-        bpy.context.view_layer.objects.active=screen_pcb
-        bpy.ops.object.modifier_apply(modifier=hole.name)
-        bpy.data.objects.remove(cutter,do_unlink=True)
-        display_cylinder("Винт Sharp M2,5 × 4 · стержень",x,y,7.0,2.5,4)
-        display_cylinder("Винт Sharp M2,5 × 4 · головка",x,y,9.75,5,1.5)
-for i in range(9):
-    x=44.84+2.54*i
-    box("Sharp · площадка",(x-0.68,pcb_top-3.32,8.98),(1.36,1.55,0.18),gold,display,0.05,True)
-
+for dx in (-29.235,29.235):
+    for dy in (-25.41,25.41):
+        x,y=62.97185+dx,109.16365+dy
+        display_cylinder("Винт Sharp M2 × 4 · стержень",x,y,6.2,2.0,4)
+        display_cylinder("Винт Sharp M2 × 4 · головка",x,y,8.95,3.8,1.5)
 for px in (17,95):
     box("Двусторонняя лента 0,2 мм",(px,16,8.2),(14,44,0.2),rubber,keys,0,True)
 box("Клавиатура · корпус 114×60×9", (6,8.4,2.0),(114,60,6.2),buyer,keys,1.4,True)
@@ -276,7 +258,7 @@ for row in range(5):
             accent if col in (0,7) and row in (0,4) else buttons,keys,0.8,True)
 box("Пробел",(36.7,13,-0.8),(38.5,8.6,2.95),buttons,keys,0.8,True)
 box("Xiaomi MDY-20-EB · 98,5×71,5×6", (6.5,3.6,4.6),(98.5,71.5,6),silver,power,1.5)
-box("Кнопка Xiaomi · положение по центру высоты условное",(104.94,19.1,6.6),(0.18,7,2),black,power,0.08)
+box("Кнопка Xiaomi · положение по центру высоты условное",(104.94,19.1,6.6),(0.56,7,2),black,power,0.08)
 box("Гнездо Xiaomi",(104.95,35.3,6.48),(0.12,6.6,2.25),black,power,0.32)
 label("Маркировка Xiaomi","Xiaomi 5000",(80.7,38,10.62),4.5,power)
 
@@ -307,7 +289,7 @@ signals = [
     ("CS → 33",5,33,(0.11,0.45,0.86,1))
 ]
 for route,(name,pad,pin,rgba) in enumerate(signals):
-    start = on_face((44.84+2.54*pad+screen_offset,pcb_top-2.54,9.2))
+    start = on_face((52.7105+2.54*pad,134.5336,8.4))
     gx = 27.31+(pin-1)//2*2.54
     gy = 135.83 if pin%2 else 133.29
     row = 138.65+route*0.36
@@ -318,6 +300,25 @@ for route,(name,pad,pin,rgba) in enumerate(signals):
          (x,gy+0.8,10.3),(x,gy,11.25)],0.72,mat)
     box("Пайка снизу · "+name,(gx-0.65,gy-0.65,10.95),(1.3,1.3,0.55),steel,wiring,0.19)
 
+# Nominal envelopes of installed brass sleeves. The bore is shown without threads.
+brass=material("Латунь",(0.67,0.42,0.13,1),metal=0.75)
+def insert(name,top,axis,group):
+    axis=Vector(axis).normalized()
+    u=Vector((1,0,0)); v=axis.cross(u)
+    rings=[]
+    rout,rin=(1.8,0.82) if name=="дисплей" else (2.3,1.05)
+    for depth,r in ((0,rout),(-4,rout),(-4,rin),(0,rin)):
+        for i in range(32):
+            a=2*math.pi*i/32
+            rings.append(Vector(top)+axis*depth+r*(u*math.cos(a)+v*math.sin(a)))
+    polys=[(k*32+i,(k+1)%4*32+i,(k+1)%4*32+(i+1)%32,k*32+(i+1)%32)
+           for k in range(4) for i in range(32)]
+    return mesh(("Вставка M2 · " if name=="дисплей" else "Вставка M2,5 · ")+name,rings,polys,brass,group)
+for x in (42,100):
+    for y in (85.5,134.5):insert("плата",(x,y,11.5),(0,0,1),housing)
+for x,y in ((7.5,13),(33,79.8)):insert("перегородка",(x,y,14.3),(0,0,1),housing)
+for x,y in ((7,80),(119,80),(7,140),(119,142)):
+    insert("рамка",on_face((x,y/math.cos(slope),2.4)),(0,-math.sin(slope),math.cos(slope)),housing)
 # Independent objects are grouped in collections so parts can be hidden during inspection.
 scene.world.color = (0.25,0.25,0.25)
 target=vec((case_width/2,73,12))
@@ -377,8 +378,36 @@ for group in [housing,front,computer,display,keys,power,wiring,partition,storage
         obj.parent = pivot
         obj.select_set(True)
     pivot.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.7-alpha.1.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
+bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.7.6.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
 
+
+
+# Side elevation of the revised port opening.
+saved_camera=cam.matrix_world.copy()
+saved_scale=cam.data.ortho_scale
+cam.location=vec((260,108,28))
+look_at(cam,vec((124,108,18)))
+cam.data.ortho_scale=0.075
+scene.render.resolution_y=635
+scene.render.filepath=str(out/"ports.png")
+bpy.ops.render.render(write_still=True)
+cam.matrix_world=saved_camera
+cam.data.ortho_scale=saved_scale
+scene.render.resolution_y=1000
+
+# Open housing for inspection of the full-width post reinforcements.
+previous_view=cam.matrix_world.copy()
+previous_scale=cam.data.ortho_scale
+visible_parts=[o for o in scene.objects if o.type=="MESH" and not o.hide_render and not o.name.startswith("Задняя половина")]
+for o in visible_parts: o.hide_render=True
+cam.location=vec((155,-75,350))
+look_at(cam,vec((63,72,5)))
+cam.data.ortho_scale=0.195
+scene.render.filepath=str(out/"base-posts.png")
+bpy.ops.render.render(write_still=True)
+cam.matrix_world=previous_view
+cam.data.ortho_scale=previous_scale
+for o in visible_parts: o.hide_render=False
 
 # Second assembly with the cord clear of the charging jack.
 lead.hide_render=True
