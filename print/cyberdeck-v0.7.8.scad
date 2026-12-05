@@ -39,11 +39,11 @@ divider_screws = [[7.5,13],[33,79.8]];
 // Side drawer for the 32 × 17 × 7 mm Wi-Fi / Bluetooth adapter.
 dongle_origin = [0, 93.5, 4.5];
 dongle_drawer_size = [27.1, 36.4, 10.2];
-magnet_diameter = 7.8;
-magnet_thickness = 2.9;
-magnet_pocket_diameter = 8.8; // trial glue fit for the measured 7.8 mm disc
+magnet_diameter = 5;
+magnet_thickness = 2;
+magnet_pocket_diameter = magnet_diameter+1.0; // 0.5 mm radial clearance
 magnet_lead = 0.25;
-magnet_pocket_depth = 3.05;
+magnet_pocket_depth = magnet_thickness+0.15;
 magnet_center = [18.2, 5.1]; // [Y,Z] relative to drawer origin
 magnet_stop = dongle_drawer_size[0];
 magnet_stop_wall = 4.5;
@@ -254,7 +254,7 @@ module magnet_coupon(){
     difference(){
         cube([magnet_stop_wall,36,10.2]);
         for(i=[0:2]) translate([0,6+12*i-magnet_center[0],0]){
-            magnet_pocket(0,1,[8.6,8.8,9.0][i]);
+            magnet_pocket(0,1,magnet_pocket_diameter+0.2*(i-1));
             translate([-eps,magnet_center[0],magnet_center[1]]) rotate([0,90,0])
                 cylinder(d=2.5,h=magnet_stop_wall+2*eps);
         }
@@ -275,6 +275,7 @@ module dongle_drawer_channel() {
     channel_clearance = drawer_clearance+0.05;
     inside_y = dongle_drawer_size[1]+2*channel_clearance;
     roof_z = dongle_drawer_size[2]+0.6;
+    end_band = 6; // retaining lips measured from the inner faces of the end walls
     bottom_z = floor-dongle_origin[2]-eps;
     outer_y = -channel_clearance-1.3;
     span = magnet_stop+magnet_stop_wall-wall+eps;
@@ -289,6 +290,9 @@ module dongle_drawer_channel() {
             }
             translate([-eps,-channel_clearance,0])
                 cube([magnet_stop+eps,inside_y,roof_z]);
+            // Open the roof between the plug-end and body-end retaining lips.
+            translate([wall-2*eps,-channel_clearance+end_band,roof_z-eps])
+                cube([magnet_stop-wall+2*eps,inside_y-2*end_band,1.8+2*eps]);
             magnet_pocket(magnet_stop,1);
         }
 }

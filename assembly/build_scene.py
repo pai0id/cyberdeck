@@ -158,8 +158,8 @@ def label(name, text, p, size, group):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.convert(target="MESH")
 
-from_stl("base.stl","Задняя половина v0.7.7",case,housing)
-cover = from_stl("face.stl","Съёмная лицевая половина v0.7.7",face_mat,front,lambda p:on_face((126-p[0],p[1],p[2])))
+from_stl("base.stl","Задняя половина v0.7.8",case,housing)
+cover = from_stl("face.stl","Съёмная лицевая половина v0.7.8",face_mat,front,lambda p:on_face((126-p[0],p[1],p[2])))
 from_stl("divider.stl","Прижимная перегородка",divider_mat,partition,
          lambda p:(123.15-p[0],p[1]+9,17.9-p[2]))
 # Vertical M2.5 screw, inserted before the keyboard is taped down.
@@ -182,10 +182,10 @@ usb_body = box("Wi-Fi/BT · корпус", (4.3,107,6.2),(17,20,7),black,storage
 usb_plug = box("Wi-Fi/BT · USB-A", (6.75,95,6.75),(12.1,12.3,4.5),steel,storage,0.3)
 
 for x, title, group in (
-    (25.5,"Магнит в ящике Ø7,8 × 2,9",storage),
-    (28.7,"Магнит в направляющей Ø7,8 × 2,9",housing),
+    (25.95,"Магнит в ящике Ø5 × 2",storage),
+    (28.25,"Магнит в направляющей Ø5 × 2",housing),
 ):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.0039,depth=.0029,
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.0025,depth=.002,
                                         location=vec((x,111.7,9.6)),
                                         rotation=(0,math.pi/2,0))
     magnet = register(bpy.context.object,magnet_mat,group)
@@ -378,7 +378,7 @@ for group in [housing,front,computer,display,keys,power,wiring,partition,storage
         obj.parent = pivot
         obj.select_set(True)
     pivot.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.7.7.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
+bpy.ops.export_scene.gltf(filepath=str(out/"cyberdeck-v0.7.8.glb"),export_format="GLB",use_selection=True,export_draco_mesh_compression_enable=False)
 
 
 
@@ -407,6 +407,21 @@ scene.render.filepath=str(out/"base-posts.png")
 bpy.ops.render.render(write_still=True)
 cam.matrix_world=previous_view
 cam.data.ortho_scale=previous_scale
+for o in visible_parts: o.hide_render=False
+
+
+# Inspect the loaded side drawer with the face and divider removed.
+saved_view=cam.matrix_world.copy()
+saved_scale=cam.data.ortho_scale
+visible_parts=[o for o in scene.objects if o.type=="MESH" and not o.hide_render and not (o.name.startswith("Задняя половина") or o in (usb_drawer,usb_body,usb_plug,drawer_magnet))]
+for o in visible_parts: o.hide_render=True
+cam.location=vec((55,76,151))
+look_at(cam,vec((15,111,10)))
+cam.data.ortho_scale=0.064
+scene.render.filepath=str(out/"drawer-detail.png")
+bpy.ops.render.render(write_still=True)
+cam.matrix_world=saved_view
+cam.data.ortho_scale=saved_scale
 for o in visible_parts: o.hide_render=False
 
 # Second assembly with the cord clear of the charging jack.
